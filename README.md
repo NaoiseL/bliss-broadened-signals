@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/30803937/README.md)
 # bliss-broadened-signals
 
 Search for **spectrally broadened, drifting** narrowband signals in LOFAR/Voyager
