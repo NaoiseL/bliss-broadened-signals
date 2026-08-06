@@ -33,3 +33,7 @@ nohup.out
 *.synctex.gz
 *.fdb_latexmk
 *.fls
+results/
+__pycache__/
+*.pyc
+simulations/
