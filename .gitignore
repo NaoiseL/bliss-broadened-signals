@@ -1,0 +1,35 @@
+# Data files - too large for git
+data/
+*.h5
+*.fil
+*.raw
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+
+# --- kept local, not published --------------------------------------------
+archive/
+
+# --- junk -----------------------------------------------------------------
+# Windows writes these with a private-use separator (U+F03A), not a dot
+*Zone.Identifier*
+gitignore
+__pycache__/
+*.pyc
+nohup.out
+*.npz
+
+# --- LaTeX build products -------------------------------------------------
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.fls

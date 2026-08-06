@@ -1,0 +1,6 @@
+ZERO-DRIFT ANCHOR CHECK (this run vs refined run)
+if these agree, this sweep is consistent with the detectability run and the
+cross-run gain (this bank / detectability standard) is trustworthy.
+
+
+ANCHOR: PASS -- safe to combine with detectability standard for the gain.
