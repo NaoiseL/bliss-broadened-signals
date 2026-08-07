@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VERSION_TAG: blind-hit-finder-v5-bank120
+# VERSION_TAG: blind-hit-finder-v6-pertemplate
 """
 blind_hit_finder.py — scan a WHOLE dedrifted plane with the matched-filter bank
 and emit deconfused candidates (freq, drift, width, SNR). No known location.
@@ -208,6 +208,12 @@ def refine_candidates(plane, sigma, mu, kernels, cands, drates, fch1, foff,
         c["chan"] = win_start + best_col
         c["freq_MHz"] = fch1 + c["chan"] * foff
         c["templates_skipped"] = ",".join(str(x) for x in skipped)
+        # per-template response vector at this candidate's drift row (winning column),
+        # for the optional --per-template-csv export. Each entry: width -> bank SNR of
+        # that template evaluated at the SAME drift row, at its own best column within
+        # the search window. Lets the downstream stage see where a wide template is
+        # background-dominated relative to the narrow ones at the same candidate.
+        c["per_width_snr"] = {int(w): float(v) for w, (v, _) in per_w.items()}
         # ---- 3. standard (single-channel) SNR at the SAME corrected pixel ----
         # This is the un-convolved plane value, i.e. what a plain narrowband search
         # would see here. Emitted alongside the bank SNR so the downstream stage can
@@ -523,6 +529,30 @@ def _build_and_scan(args):
             raw_path = args.csv[:-4] + ".raw.csv" if args.csv.endswith(".csv") else args.csv + ".raw"
             _write_csv(raw_path, raw_cands)
             print(f"# wrote {raw_path}  ({len(raw_cands)} uncollapsed rows, for audit)")
+        if args.per_template_csv:
+            # Long-format per-width responses: one row per (candidate, tested width).
+            # Uses the UNCOLLAPSED candidate set so every candidate is represented.
+            import csv as _csv
+            allw = sorted({w for c in raw_cands for w in c.get("per_width_snr", {})})
+            with open(args.per_template_csv, "w", newline="") as fh:
+                wr = _csv.writer(fh)
+                wr.writerow(["OBS", "CANDIDATE_ID", "STATION", "FREQ_MHZ", "DR_HZ_S",
+                             "WINNING_WIDTH", "TEMPLATE_WIDTH", "TEMPLATE_WIDTH_HZ",
+                             "TEMPLATE_BANK_SNR", "STANDARD_SNR", "FLAG"])
+                for i, c in enumerate(raw_cands):
+                    pw = c.get("per_width_snr", {})
+                    ssnr = c.get("standard_snr", float("nan"))
+                    for w in allw:
+                        if w not in pw:
+                            continue
+                        wr.writerow([obs, i, args.station,
+                                     f"{c['freq_MHz']:.6f}", f"{c['drift']:.5f}",
+                                     c["width"], w, f"{w * chan_bw_hz:.4f}",
+                                     f"{pw[w]:.3f}",
+                                     ("" if ssnr != ssnr else f"{ssnr:.3f}"),
+                                     c["flag"]])
+            print(f"# wrote {args.per_template_csv}  (per-width responses, "
+                  f"{len(raw_cands)} candidates x {len(allw)} widths)")
     print("\n# done.")
 
 
@@ -575,6 +605,9 @@ def main():
                     help="disable broadband-RFI collapse; emit every raw candidate")
     ap.add_argument("--top", type=int, default=40)
     ap.add_argument("--csv", default=None)
+    ap.add_argument("--per-template-csv", default=None,
+                    help="also write a long-format CSV of every tested template's response "
+                         "at each candidate (for downstream background-domination checks)")
     ap.add_argument("--obs", default=None,
                     help="observation identifier written to the OBS column (the "
                          "cross-station key used to join the two stations). "
