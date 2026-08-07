@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VERSION_TAG: blind-hit-finder-v4-widthtol-rficollapse
+# VERSION_TAG: blind-hit-finder-v5-bank120
 """
 blind_hit_finder.py — scan a WHOLE dedrifted plane with the matched-filter bank
 and emit deconfused candidates (freq, drift, width, SNR). No known location.
@@ -332,7 +332,14 @@ def _build_and_scan(args):
     ROLLOFF = 0.2
     DF = 2.7939677 * u.Hz; DT = 18.253611 * u.s; FCH1 = 1500 * u.MHz
     K_FCHANS = 262144; K_CENTER = K_FCHANS // 2
-    BANK_WIDTHS = [1, 3, 8, 20, 50, 120, 300]
+    # Template bank (Lorentzian FWHM in channels). Capped at 120 ch: at LOFAR's
+    # 2.98 Hz channels that is ~358 Hz, which covers the ambient Exo-IPM broadening
+    # range in Gajjar & Brown 2026 (~hundreds of Hz at 100 MHz; their Fig. 11). The
+    # old w300 (~850 Hz) only mattered for the direct-CME tail (<3% of encounters),
+    # was the most expensive template (largest FFTs), and drove the broadband-RFI
+    # fragmentation. Widen again (or set the env override in run_highdrift) only to
+    # chase the CME regime. Was: [1, 3, 8, 20, 50, 120, 300].
+    BANK_WIDTHS = [1, 3, 8, 20, 50, 120]
 
     def render_kernel(width):
         fr = stg.Frame(fchans=K_FCHANS, tchans=1, df=DF, dt=DT, fch1=FCH1)
