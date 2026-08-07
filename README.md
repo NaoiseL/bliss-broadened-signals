@@ -1,3 +1,7 @@
+> **Status: work in progress.** This is not a final release. The search, its
+> conventions, and the output schema may still change as the dual-site analysis
+> develops — pin the commit hash you use for reproducibility.
+
 # bliss-broadened-signals
 
 Search for **spectrally broadened, drifting** narrowband signals in LOFAR/Voyager
