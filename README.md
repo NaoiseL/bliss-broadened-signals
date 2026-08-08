@@ -96,7 +96,7 @@ STANDARD_SNR, DETECTED, FLAG, TEMPLATES_SKIPPED`
   the scan).
 - **Drift sign:** positive `DR_HZ_S` = frequency **increasing** with time (for foff > 0).
 - **Width:** `WIDTH` is the selected template's nominal **Lorentzian FWHM in channels**
-  (bank-quantised to {1, 3, 8, 20, 50, 120, 300}); `WIDTH_HZ = WIDTH × CHAN_BW_HZ`.
+  (bank-quantised to {1, 3, 8, 20, 50, 120}); `WIDTH_HZ = WIDTH × CHAN_BW_HZ`.
 - **Statistics:** `BANK_SNR` = best unit-L2 matched-template response / noise σ at the
   candidate; `STANDARD_SNR` = single-channel response at the same pixel (what a plain
   narrowband search sees). Kernels are unit-L2 normalised, so `BANK_SNR` is directly
