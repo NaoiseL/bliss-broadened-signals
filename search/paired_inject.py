@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VERSION_TAG: paired-inject-v1
+# VERSION_TAG: paired-inject-v1.1 (neg-drift fix, smoke-tested)
 """
 Paired dual-station broadened-signal injection harness for Stage-4 Test-B.
 
@@ -199,6 +199,15 @@ def associate(truth_rows, cand_csv, station, ftol_kHz, dtol_Hz_s):
 
 # ---------- main ----------
 def main():
+    # allow leading-negative comma lists like --drifts -0.06,0.06 (argparse quirk)
+    import sys as _sys
+    _fixed=[]; _i=0
+    while _i < len(_sys.argv):
+        _a=_sys.argv[_i]
+        if _a in ("--drifts","--freqs-MHz","--strengths","--fwhm-Hz-list") and _i+1 < len(_sys.argv):
+            _fixed.append(_a+"="+_sys.argv[_i+1]); _i+=2; continue
+        _fixed.append(_a); _i+=1
+    _sys.argv=_fixed
     ap = argparse.ArgumentParser(description="Paired IRL/SWE broadened-signal injection harness")
     ap.add_argument("--irl-h5", required=True, help="source IRL .bary.*.h5 (not modified)")
     ap.add_argument("--swe-h5", required=True, help="source SWE .bary.*.h5 (not modified)")
