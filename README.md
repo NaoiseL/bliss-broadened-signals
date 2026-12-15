@@ -56,6 +56,37 @@ it falls back to CPU otherwise (slow on full files).
 
 ---
 
+## Reproducing the report's results
+
+The gain curve in the Stage 2 report (Section 7 / Figure 2: sensitivity gain over standard
+BLISS versus signal width, at zero drift) comes from `run_highdrift.py`:
+
+```bash
+bash scripts/run_symmetric.sh         # ~2 h on an RTX 2080 Ti; resumable
+python search/analyse_symmetric.py    # SNR50s, bootstrap CIs, gain per width
+```
+
+Expected: gain ≈ 1.03× (w1), 1.45× (w3), 1.89× (w8), 2.49× (w20), 3.24× (w50), 3.65× (w90).
+
+| Setting | Value | Why |
+|---|---|---|
+| Search volume | `--full-band --bank-blind` | both detectors search the whole clean band blind |
+| False-alarm rate | `--floor-pct 99`, 200 noise frames | each detector at the 99th percentile of its own pure-noise response (matched 1%) |
+| Drift search | matched per width (±0.10 Hz/s at w≤20, ±0.24 at w50, ±0.43 at w90) | the gain depends on the drift range; always quote it |
+| Trials | 30 reps × 24 geometric SNR rungs per width | both detection curves bracketed |
+
+The drift study (Figure 6) is `scripts/run_driftsym.sh` + `search/analyse_driftsym.py`
+(drift search = |drift| + 0.5 Hz/s). The shell scripts and the analysis/figure scripts
+assume the cluster layout (`~/bliss-project/search`, results under
+`/home/lowryn/bliss-project/results/`): edit the `cd` line and the `RES` line at the top.
+
+Pitfalls that have each produced a wrong number at least once: an unequal search volume
+(one detector windowed around the known injection), unequal false-alarm bars (a fixed
+SNR ≥ 8 for the standard search inflates the gain to ~5.5–5.8×), an unstated drift range,
+and SNR ladders that do not bracket the transition (`analyse_symmetric.py` flags these).
+
+---
+
 ## Files
 
 | file | role |
@@ -65,6 +96,11 @@ it falls back to CPU otherwise (slow on full files).
 | `search/run_highdrift.py` | synthetic bank-efficiency harness (gain vs width and drift) — documents/validates the method |
 | `search/voyager_inject.py` | injects a known broadened signal into the **real** Voyager background and checks recovery |
 | `search/verify_banks.py` | independent SNR50 recompute + paired bank-vs-bank significance test |
+| `search/compare_banks.py` | bank comparison (report Section 8.9) |
+| `scripts/run_symmetric.sh`, `search/analyse_symmetric.py` | the report's headline gain curve (Section 7) |
+| `scripts/run_driftsym.sh`, `search/analyse_driftsym.py` | drift dependence on the same basis (Figure 6) |
+| `search/make_figure1.py`, `make_drift_figure.py`, `make_bank_figure3.py`, `make_realdata_figure.py` | report Figures 1 & 3, 6, 8, 10 |
+| `search/paired_inject.py` | paired dual-station injections for the coincidence stage |
 | `search/analyze_bank_candidates.py`, `analyze_bank_v2.py`, `analyze_bank_v3.py` | candidate-population summary + turboSETI recovery cross-check |
 | `search/test_refine_core.py`, `test_v4_core.py` | self-contained unit tests (no BLISS/GPU needed) |
 | `requirements.txt` | pip freeze of the working environment |
@@ -74,8 +110,7 @@ it falls back to CPU otherwise (slow on full files).
 ## Requirements
 
 - **BLISS** (`blissdedrift`) — the GPU dedrift backend, built from source (C++), not on
-  PyPI. Install it separately; the `-e /home/naoise/...` line in `requirements.txt` is a
-  local editable install and should be replaced with your own BLISS checkout.
+  PyPI. Install it separately; `requirements.txt` lists everything else.
 - Python: `numpy pandas h5py astropy blimpy setigen` (+ `matplotlib scipy` for figures).
   Optional `cupy` for GPU. Full pinned list in `requirements.txt`.
 - Verify the install with the two tests (they need only numpy/pandas):
@@ -100,12 +135,12 @@ STANDARD_SNR, DETECTED, FLAG, TEMPLATES_SKIPPED`
 - **Statistics:** `BANK_SNR` = best unit-L2 matched-template response / noise σ at the
   candidate; `STANDARD_SNR` = single-channel response at the same pixel (what a plain
   narrowband search sees). Kernels are unit-L2 normalised, so `BANK_SNR` is directly
-  comparable across widths.
+  comparable across widths while the drift search stays within about ±0.25 Hz/s
+  (wider ranges: see `KNOWN_ISSUES.md`).
 - **`FLAG`** ∈ { "" (genuine drifting candidate), `zero_drift`, `dc_spike`,
   `broadband_rfi` }. A wide candidate is called `broadband_rfi` only if
-  `BANK_SNR / STANDARD_SNR ≥ 8` (matched-signal gain tops out ~3–6×; broadband RFI is
-  far higher), and contiguous RFI is merged into one region. Genuine broadened signals
-  and narrow lines are preserved.
+  `BANK_SNR / STANDARD_SNR ≥ 8`, and contiguous RFI is merged into one region. This
+  test can flag genuine signals wider than about 100 channels (see `KNOWN_ISSUES.md`).
 
 ---
 
