@@ -41,7 +41,7 @@ python search/blind_hit_finder.py obs.h5 \
     --drift 0.2 --floor 20 --obs OBSID --station SWE --csv obs_bank.csv
 
 # 3. (optional) cross-check recovery against a turboSETI .dat for the same file
-python search/analyze_bank_v3.py obs_bank.csv turboseti_hits.dat obs.h5
+python analysis/analyze_bank_v3.py obs_bank.csv turboseti_hits.dat obs.h5
 ```
 
 Step 2 writes `obs_bank.csv` (RFI-collapsed candidates) and `obs_bank.raw.csv`
@@ -63,7 +63,7 @@ BLISS versus signal width, at zero drift) comes from `run_highdrift.py`:
 
 ```bash
 bash scripts/run_symmetric.sh         # ~2 h on an RTX 2080 Ti; resumable
-python search/analyse_symmetric.py    # SNR50s, bootstrap CIs, gain per width
+python analysis/analyse_symmetric.py  # SNR50s, bootstrap CIs, gain per width
 ```
 
 Expected: gain ≈ 1.03× (w1), 1.45× (w3), 1.89× (w8), 2.49× (w20), 3.24× (w50), 3.65× (w90).
@@ -75,7 +75,7 @@ Expected: gain ≈ 1.03× (w1), 1.45× (w3), 1.89× (w8), 2.49× (w20), 3.24× (
 | Drift search | matched per width (±0.10 Hz/s at w≤20, ±0.24 at w50, ±0.43 at w90) | the gain depends on the drift range; always quote it |
 | Trials | 30 reps × 24 geometric SNR rungs per width | both detection curves bracketed |
 
-The drift study (Figure 6) is `scripts/run_driftsym.sh` + `search/analyse_driftsym.py`
+The drift study (Figure 6) is `scripts/run_driftsym.sh` + `analysis/analyse_driftsym.py`
 (drift search = |drift| + 0.5 Hz/s). The shell scripts and the analysis/figure scripts
 assume the cluster layout (`~/bliss-project/search`, results under
 `/home/lowryn/bliss-project/results/`): edit the `cd` line and the `RES` line at the top.
@@ -89,28 +89,30 @@ and SNR ladders that do not bracket the transition (`analyse_symmetric.py` flags
 
 ## Files
 
+Layout: `search/` holds the search and the measurement harness, `analysis/` turns their
+output into numbers, `figures/` draws the report's figures, `scripts/` runs the cluster jobs.
+
 | file | role |
 |---|---|
 | `search/blind_hit_finder.py` | **main search** — blind broadened-signal detection on real data, per-station CSV export |
 | `search/fil2h5_slice_clone.py` | `.fil` → `.h5` converter (BLISS reads `.h5`); needs a known-good template `.h5` |
 | `search/run_highdrift.py` | synthetic bank-efficiency harness (gain vs width and drift) — documents/validates the method |
 | `search/voyager_inject.py` | injects a known broadened signal into the **real** Voyager background and checks recovery |
-| `search/verify_banks.py` | independent SNR50 recompute + paired bank-vs-bank significance test |
-| `search/compare_banks.py` | bank comparison (report Section 8.9) |
-| `scripts/run_symmetric.sh`, `search/analyse_symmetric.py` | the report's headline gain curve (Section 7) |
-| `scripts/run_driftsym.sh`, `search/analyse_driftsym.py` | drift dependence on the same basis (Figure 6) |
-| `search/make_figure1.py`, `make_drift_figure.py`, `make_bank_figure3.py`, `make_realdata_figure.py` | report Figures 1 & 3, 6, 8, 10 |
 | `search/paired_inject.py` | paired dual-station injections for the coincidence stage |
-| `search/analyze_bank_candidates.py`, `analyze_bank_v2.py`, `analyze_bank_v3.py` | candidate-population summary + turboSETI recovery cross-check |
 | `search/test_refine_core.py`, `test_v4_core.py` | self-contained unit tests (no BLISS/GPU needed) |
-| `requirements.txt` | pip freeze of the working environment |
-
+| `scripts/run_symmetric.sh`, `analysis/analyse_symmetric.py` | the report's headline gain curve (Section 7) |
+| `scripts/run_driftsym.sh`, `analysis/analyse_driftsym.py` | drift dependence on the same basis (Figure 6) |
+| `analysis/verify_banks.py`, `analysis/compare_banks.py` | independent SNR50 recompute and paired bank-vs-bank comparison (Section 8.9) |
+| `analysis/analyze_bank_candidates.py` | candidate-population summary + turboSETI cross-match for a real file |
+| `analysis/analyze_bank_v3.py` | turboSETI recovery restricted to the band the bank searches |
+| `figures/make_figure1.py`, `make_drift_figure.py`, `make_bank_figure3.py`, `make_realdata_figure.py` | report Figures 1 & 3, 6, 8, 10 |
+| `requirements.txt` | Python dependencies (BLISS installed separately) |
 ---
 
 ## Requirements
 
 - **BLISS** (`blissdedrift`) — the GPU dedrift backend, built from source (C++), not on
-  PyPI. Install it separately; `requirements.txt` lists everything else.
+  PyPI. Install it separately; `requirements.txt` lists the rest.
 - Python: `numpy pandas h5py astropy blimpy setigen` (+ `matplotlib scipy` for figures).
   Optional `cupy` for GPU. Full pinned list in `requirements.txt`.
 - Verify the install with the two tests (they need only numpy/pandas):
